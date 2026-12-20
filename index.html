@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>砂上戦車隊（オンライン対戦版）</title>
-<meta name="claude:search" content="見下ろし視点の戦車バトルゲーム。キーボードで戦車を動かし、マウスで照準して壁で跳ね返る弾を撃ち、地雷を置いて敵戦車を全滅させる。砂地の盤面に石壁と段ボール箱が並ぶ、全10ステージのステージモードと、武器を選んでライバル戦車やコントローラーで友達と1対1で戦う決闘モードがある。">
+<meta name="claude:search" content="見下ろし視点の戦車バトルゲーム。キーボードで戦車を動かし、マウスで照準して壁で跳ね返る弾を撃ち、地雷を置いて敵戦車を全滅させる。砂地の盤面に石壁と段ボール箱が並ぶ、全20ステージのステージモードと、武器を選んでライバル戦車やコントローラーで友達と1対1で戦う決闘モードがある。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -121,7 +121,7 @@ body.touch.tplay #tbtn{display:flex;position:fixed;right:max(8px,env(safe-area-i
 <li>弾は壁で1回跳ね返り、2回目に当たると消える</li>
 <li>弾どうしがぶつかると相殺される</li>
 <li>地雷は約9秒後、敵が近づいた時、弾が当たった時に爆発。段ボール箱も壊せる</li>
-<li>自分の弾や地雷でもやられるので注意。5面クリアで残機+1</li>
+<li>自分の弾や地雷でもやられるので注意。5・10・15面クリアで残機+1</li>
 </ul></section>
 <section><h3>敵戦車</h3><ul class="roster" id="roster"></ul></section>
 <section><h3>決闘モード</h3><p style="margin:0 0 8px">ライバル戦車と1対1で、先に2勝した方の勝ち。武器を選んで戦う。</p><ul class="roster" id="wlist"></ul><ul style="margin-top:10px">
@@ -145,7 +145,15 @@ const TYPES={
  d:{name:'跳弾',body:'#8455ab',dark:'#3f2756',speed:55,bs:210,bounces:2,maxB:2,cd:1.2,mines:0,smart:1,err:.015,turn:2.4,dg:.5,agg:.2,desc:'壁の反射を計算し、2回跳ねる弾で物陰も狙う。'},
  e:{name:'工兵',body:'#d1a522',dark:'#6a520c',speed:85,bs:200,bounces:1,maxB:1,cd:1.6,mines:2,smart:.3,err:.05,turn:2.4,dg:.6,agg:.6,desc:'素早く近づき、地雷を置いて逃げる。'},
  f:{name:'精鋭',body:'#33489a',dark:'#141e4a',speed:95,bs:300,bounces:1,maxB:3,cd:.7,mines:1,smart:1,err:.015,turn:3.5,dg:.85,agg:.6,desc:'速くて賢い。連射し、地雷も使う。'},
+ g:{name:'迷彩',body:'#b39f68',dark:'#5e5231',speed:60,bs:220,bounces:1,maxB:1,cd:2.2,mines:0,smart:.4,err:.04,turn:2.4,dg:.4,agg:.4,camo:1,desc:'止まると砂に溶けて見えにくくなる。撃つ瞬間と近づいた時だけ姿を現す。'},
+ h:{name:'重装',body:'#3b3d36',dark:'#111210',speed:38,bs:200,bounces:1,maxB:2,cd:1.5,mines:0,smart:.3,err:.05,turn:1.8,dg:0,agg:.5,armor:1,r:17,desc:'分厚い装甲で、2発当てないと倒せない。動きは遅い。'},
+ i:{name:'狙撃',body:'#b0306e',dark:'#55112f',speed:30,bs:560,bounces:0,maxB:1,cd:2.8,mines:0,smart:0,err:.004,turn:1.3,dg:.3,agg:0,charge:.7,desc:'とても速い弾で遠くから狙う。撃つ前に赤い照準線が出るので、見えたら避けよう。'},
+ j:{name:'分裂',body:'#6fae3a',dark:'#33541a',speed:60,bs:200,bounces:1,maxB:1,cd:1.8,mines:0,smart:.2,err:.06,turn:2.2,dg:.3,agg:.4,split:2,r:16,desc:'倒すと小さな「子機」が2台飛び出す。'},
+ k:{name:'子機',body:'#9bd65e',dark:'#3d6a1c',speed:105,bs:220,bounces:0,maxB:1,cd:2,mines:0,smart:0,err:.08,turn:3,dg:.3,agg:.8,r:11,desc:'分裂から出てくる小型戦車。速いが、弾は跳ね返らない。'},
+ X:{name:'要塞戦車',body:'#8a3b22',dark:'#2e0f08',speed:30,bs:210,bounces:1,maxB:9,cd:1.2,n:3,mines:0,smart:.5,err:.03,turn:1.4,dg:0,agg:.5,armor:9,r:27,boss:1,desc:'15面のボス。3方向に撃つ大型戦車。10発で撃破。体力が半分になると連射が速くなる。'},
+ Y:{name:'砂嵐',body:'#24304f',dark:'#0a0f1c',speed:40,bs:240,bounces:1,maxB:10,cd:1,n:5,mines:3,smart:.6,err:.025,turn:1.6,dg:0,agg:.6,armor:13,r:29,boss:1,summon:2,desc:'20面の最終ボス。5方向に撃ち、地雷もまく。14発で撃破。体力が半分になると子機を呼ぶ。'},
 };
+const MAXT=12,MAXP=500;
 const STAGES=[
 ["....................","....................","....................","........##..........","........##..........","..P.....##......a...","........##..........","........##..........","....................","....................","....................","....................","...................."],
 ["....................","....................","....######....xx....","....................","...........b........","..P.................","........xxxx........","....................","................b...","....xx....######....","....................","....................","...................."],
@@ -157,6 +165,16 @@ const STAGES=[
 ["....................","..x..x..x..x..x..x..","....................","..P....#....#....c..",".......#....#.......","..x..x.#.d..#.x..x..",".......#....#.......",".......#....#....e..","..x..x..x..x..x..x..","....................","..........e.....c...","....................","...................."],
 ["....................","...####......####...","...#............#...","...#..f......f..#...","....................","..P.....xxxx........","........x..x....d...","........xxxx........","....................","...#............#...","...#.....c......#...","...####......####...","...................."],
 ["....................",".##.....#..#.....##.",".......f#..#f.......","........#..#........","..xxxx........xxxx..","..P..............d..","........####........","..xxxx........xxxx..","........#..#........",".......e#..#d.......",".##.....#..#.....##.","..........f.........","...................."],
+["....................","....................","....##........g.....","....##..............","..........oo........","..P.......oo....g...","..........oo........","....##..............","....##.......c......","..............g.....","....................",".........xxxx.......","...................."],
+["....................","...xx..........xx...","...xx...#..#.h.xx...","........#..#........","..####..........##..","..P.......h.........","..####..........##..","........#..#........","...xx...#..#.e.xx...","...xx..........xx...","..............b.....","....................","...................."],
+["....................","....................","..#######..#######..","..................i.","....x....x....x.....","..P...........d.....","....x....x....x.....","..................i.","..#######..#######..",".........g..........","....................","....................","...................."],
+["....................",".1................2.","....#..........#....","....#...j......#....","....#..........#..c.","..P......oooo.......",".........oooo...j...","....#..........#....","....#......g...#....","....#..........#....",".2................1.","....................","...................."],
+["....................","....................","...##..........##...","...##.......b..##...","....................","..P.............X...","....................","....................","...##.......b..##...","...##..........##...","....................","....................","...................."],
+["....................","..oo....oo....oo....","..oo....oo....oo.i..","....................","....##.......g......","..P.##....h.........","....##.......g......","....................","..oo....oo....oo.i..","..oo....oo....oo....","....................","....................","...................."],
+["....................",".1......#..#......2.","........#..#........","..xxxx..#..#..xxxx..","...............h....","..P......jj.........","...............h....","..xxxx..#..#..xxxx..","........#..#........",".3......#..#..f...3.",".2................1.","....................","...................."],
+["....................","..xx.xx.xx.xx.xx.xx.","..xx.xx.xx.xx.xx.xx.","....................","..x.x..####..x.x.i..","..P......g..........","..x.x..####..x.x.j..","....................","..xx.xx.xx.xx.xx.xx.","..xx.xx.xx.xx.xx.i..","....................","....................","...................."],
+["....................","...##....oo....##...","...#..g..oo..i..#...","....................","..x....######....x..","..P.....h....j...f..","..x....######....x..","....................","...#..g..oo..d..#...","...##....oo....##...",".................i..","....................","...................."],
+["....................","....................","..o...............o.","....................","....xx........xx....","..P.............Y...","....xx........xx....","....................","..o.....i.........o.","....................","....................","....................","...................."]
 ];
 const WPN={
  std:{name:'標準砲',desc:'壁で1回跳ねる。同時に5発まで。',bs:230,b:1,maxB:5,cd:.12},
@@ -175,9 +193,9 @@ const ARENAS=[
 ];
 const PADC={1:'41,163,199',2:'224,107,176',3:'120,190,70'};
 let bombs=[],flags=[],mode='stage',tps=[],beams=[],rival=null,duel={vs:'cpu',p2w:'std',lives:1,flag:true,pw:'std',arena:0,rw:'std',ar:0,round:1,pw2:0,rw2:0};
-let grid=[],tanks=[],bullets=[],mines=[],parts=[],player=null,state='title',stage=0,lives=3,kills=0,stT=0,paused=false,deadSet=new Set();
+let bossHp=null,grid=[],tanks=[],bullets=[],mines=[],parts=[],player=null,state='title',stage=0,lives=3,kills=0,stT=0,paused=false,deadSet=new Set();
 const keys={};let mx=W/2,my=H/2;
-let best=1;try{best=Math.min(10,+localStorage.getItem('sandtanks-best')||1)}catch(e){}
+let best=1;try{best=Math.min(STAGES.length,+localStorage.getItem('sandtanks-best')||1)}catch(e){}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(',');
 
 /* sound */
@@ -204,7 +222,7 @@ const own=t=>bullets.filter(b=>b.o===t).length+beams.filter(b=>b.o===t).length+b
 const ownMines=t=>mines.filter(m=>m.o===t).length;
 const enemiesLeft=()=>tanks.filter(t=>t!==player&&t.alive).length;
 
-function mkTank(type,tx,ty){const d=TYPES[type];return{type,d,x:(tx+.5)*T,y:(ty+.5)*T,ang:0,tur:0,alive:true,cd:1.5,path:[],stuck:0,think:Math.random()*.3,aim:null,dodge:0,dvx:0,dvy:0,mineCd:3+Math.random()*4,tread:0,lm:null,wait:0,fleeing:false,r:15,w:{bs:d.bs,b:d.bounces,maxB:d.maxB,cd:d.cd||.12}}}
+function mkTank(type,tx,ty){const d=TYPES[type];return{type,d,x:(tx+.5)*T,y:(ty+.5)*T,ang:0,tur:0,alive:true,cd:1.5,path:[],stuck:0,think:Math.random()*.3,aim:null,dodge:0,dvx:0,dvy:0,mineCd:3+Math.random()*4,tread:0,lm:null,wait:0,fleeing:false,r:d.r||15,sc:(d.r||15)/15,armor:d.armor||0,vis:1,lock:0,w:{bs:d.bs,b:d.bounces,maxB:d.maxB,cd:d.cd||.12,n:d.n}}}
 function load(m){
  grid=[];tanks=[];bullets=[];mines=[];parts=[];tps=[];beams=[];rival=null;flags=[];bombs=[];mctx.clearRect(0,0,W,H);let idx=0;
  for(let y=0;y<ROWS;y++){grid.push([]);for(let x=0;x<COLS;x++){
@@ -214,7 +232,7 @@ function load(m){
   if(c=='R'){rival=mkTank(c,x,y);rival.id=99;tanks.push(rival)}
   if(TYPES[c]&&c!='R'){if(c=='P'){player=mkTank(c,x,y);player.cd=0;tanks.push(player)}else{const id=idx++;if(!deadSet.has(id)){const t=mkTank(c,x,y);t.id=id;tanks.push(t)}}}
  }}
- for(const t of tanks)if(t!==player)t.tur=t.ang=Math.atan2(player.y-t.y,player.x-t.x);
+ for(const t of tanks)if(t!==player){t.tur=t.ang=Math.atan2(player.y-t.y,player.x-t.x);if(t.d.boss&&mode=='stage'&&bossHp!=null)t.armor=bossHp}
  for(const q of tps)q.to=tps.find(o=>o!==q&&o.k===q.k);
 }
 
@@ -240,18 +258,23 @@ const BRANGE=520;
 function lob(t,tx,ty){if(t===player&&isNet())netEv({k:'lob',x:Math.round(t.x),y:Math.round(t.y),tx:Math.round(tx),ty:Math.round(ty)});let dx=tx-t.x,dy=ty-t.y,d=Math.hypot(dx,dy);if(d>BRANGE){dx*=BRANGE/d;dy*=BRANGE/d;d=BRANGE}if(d<30){const a=t.tur;dx=Math.cos(a)*30;dy=Math.sin(a)*30;d=30}
  const a=Math.atan2(dy,dx),x0=t.x+Math.cos(a)*20,y0=t.y+Math.sin(a)*20;bombs.push({x0,y0,x1:t.x+dx,y1:t.y+dy,x:x0,y:y0,z:0,t:0,dur:Math.max(.4,d/380),h:30+d*.18,landed:false,age:0,o:t});t.recoil=1;tone(300,500,.15,'triangle',.06);return true}
 function detonate(t,q){if(t===player&&!q&&isNet())netEv({k:'det'});q=q||bombs.find(b=>b.o===t&&!b.dead&&b.landed);if(!q)return 0;q.dead=true;explode(q.x,q.y,66);return 1}
-function fire(t,a){if(t===player&&isNet())netEv({k:'f',a:+a.toFixed(3),x:Math.round(t.x),y:Math.round(t.y)});const w=t.w;if(w.laser)return laser(t,a);const x=t.x+Math.cos(a)*24,y=t.y+Math.sin(a)*24;if(tile(x,y))return false;
+function fire(t,a){if(t===player&&isNet())netEv({k:'f',a:+a.toFixed(3),x:Math.round(t.x),y:Math.round(t.y)});const w=t.w;if(w.laser)return laser(t,a);const fo=t.r+9,x=t.x+Math.cos(a)*fo,y=t.y+Math.sin(a)*fo;t.vis=1;if(tile(x,y))return false;
  const n=w.n||1;for(let i=0;i<n;i++){const q=a+(i-(n-1)/2)*.22;bullets.push({x,y,vx:Math.cos(q)*w.bs,vy:Math.sin(q)*w.bs,b:w.b,o:t,age:0,fast:w.bs>300,life:w.life||0,tp:0})}
  for(let i=0;i<5;i++)parts.push({x,y,vx:Math.cos(a)*70+(Math.random()-.5)*60,vy:Math.sin(a)*70+(Math.random()-.5)*60,l:.3,m:.3,c:'245,240,225',s:4});
  t.recoil=1;sfx.shoot();return true}
 function layMine(t){if(ownMines(t)>=t.d.mines)return false;if(t===player&&isNet())netEv({k:'m',x:Math.round(t.x),y:Math.round(t.y)});mines.push({x:t.x,y:t.y,o:t,t:0,fuse:9});sfx.mine();return true}
 function kill(t,force){if(t.net&&!force)return;if(!t.alive||(t.inv>0&&!force))return;if(force)t.shield=0;if(t.shield){t.shield=0;t.inv=.4;parts.push({x:t.x,y:t.y,ring:30,l:.4,m:.4,rc:'120,220,255'});puff(t.x,t.y,14,'150,225,255');tone(900,200,.25,'triangle',.06);return}if(t===player&&state!=='play'&&state!=='rend')return;
+ if(t.armor>0){t.armor--;t.inv=t.d.boss?.12:.3;t.vis=1;if(t.d.boss&&mode=='stage')bossHp=t.armor;sfx.hit();scorch(t.x,t.y,10);for(let i=0;i<12;i++){const a=Math.random()*TAU,s=60+Math.random()*120;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.35,m:.35,c:i%2?'255,210,120':'90,85,75',s:2+Math.random()*3})}parts.push({x:t.x,y:t.y,ring:t.r+10,l:.25,m:.25,rc:'255,230,170'});
+  if(t.d.summon&&!t.rage&&t.armor<=t.d.armor/2)spawnKids(t,t.d.summon);return}
  if(mode=='duel'&&t.hp>1&&state=='play'){t.hp--;t.inv=.7;sfx.hit();scorch(t.x,t.y,18);const c=rgb(t.d.body);for(let i=0;i<22;i++){const a=Math.random()*TAU,s=30+Math.random()*140;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5,m:.5,c:i%2?c:'255,160,50',s:3+Math.random()*5})}parts.push({x:t.x,y:t.y,ring:34,l:.3,m:.3});return}
  t.alive=false;sfx.hit();scorch(t.x,t.y,26);wreck(t);
  const c=rgb(t.d.body);for(let i=0;i<34;i++){const a=Math.random()*TAU,s=30+Math.random()*160;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.7,m:.7,c:i%3==0?c:i%3==1?'255,160,50':'80,70,60',s:4+Math.random()*7})}
  parts.push({x:t.x,y:t.y,ring:40,l:.3,m:.3});
  if(mode=='duel'){if(state=='play'){state='rend';stT=0}return}
- if(t===player){state='dead';stT=0}else{kills++;deadSet.add(t.id)}}
+ if(t===player){state='dead';stT=0}else{kills++;if(t.id!=null)deadSet.add(t.id);if(t.d.split)spawnKids(t,t.d.split)}}
+function spawnKids(t,n){const room=MAXT-tanks.filter(o=>o.alive).length;n=Math.min(n,room);const base=Math.random()*TAU;
+ for(let i=0,k=0;i<8&&k<n;i++){const a=base+i*TAU/8*(i%2?3:1),dx=Math.cos(a)*(t.r+6),dy=Math.sin(a)*(t.r+6),x=t.x+dx,y=t.y+dy;if(hitsWall(x,y,11))continue;const c=mkTank('k',0,0);c.x=x;c.y=y;c.tur=c.ang=a;c.cd=1.2;c.dodge=.35;c.dvx=Math.cos(a);c.dvy=Math.sin(a);c.inv=.5;tanks.push(c);k++;puff(x,y,8,'155,214,94')}
+ if(n>0)tone(500,900,.15,'square',.05)}
 function explode(x,y,R){sfx.boom();
  for(let i=0;i<40;i++){const a=Math.random()*TAU,s=40+Math.random()*190;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,m:.6,c:i%3?'255,165,60':'90,80,70',s:6+Math.random()*8})}
  parts.push({x,y,ring:R,l:.35,m:.35});scorch(x,y,R*.8);
@@ -262,32 +285,36 @@ function explode(x,y,R){sfx.boom();
  for(const q of bombs)if(q.landed&&!q.dead&&(q.x-x)**2+(q.y-y)**2<R*R)q.chain=.12}
 
 /* AI */
-function simShot(x,y,a,bounces,sh){let vx=Math.cos(a),vy=Math.sin(a);x+=vx*24;y+=vy*24;if(tile(x,y))return null;let b=bounces;const S=6,live=tanks.filter(t=>t.alive),w=sh&&sh.w,rg=w&&(w.range||(w.life?w.bs*w.life:0)),N=rg?Math.ceil(rg/S):230;
+function simShot(x,y,a,bounces,sh){let vx=Math.cos(a),vy=Math.sin(a);const fo=sh?sh.r+9:24;x+=vx*fo;y+=vy*fo;if(tile(x,y))return null;let b=bounces;const S=6,live=tanks.filter(t=>t.alive),w=sh&&sh.w,rg=w&&(w.range||(w.life?w.bs*w.life:0)),N=rg?Math.ceil(rg/S):230;
  for(let i=0;i<N;i++){
   x+=vx*S;if(tile(x,y)){x-=vx*S;vx=-vx;if(b--<=0)return null}
   y+=vy*S;if(tile(x,y)){y-=vy*S;vy=-vy;if(b--<=0)return null}
   for(const t of live){if(t===sh&&i<6)continue;if((t.x-x)**2+(t.y-y)**2<(t.r+2)**2)return t}
  }return null}
+let scanF=-1,frameNo=0;
 function findShot(t){const p=player,d=t.d,direct=Math.atan2(p.y-t.y,p.x-t.x);
  if(simShot(t.x,t.y,direct,t.w.b,t)===p)return direct;
- if(t.w.b>0&&Math.random()<d.smart){const N=110,off=Math.random()*TAU/N;let ba=null,bd=9;
+ if(t.w.b>0&&Math.random()<d.smart){if(scanF===frameNo)return t.aim;scanF=frameNo;const N=110,off=Math.random()*TAU/N;let ba=null,bd=9;
   for(let k=0;k<N;k++){const a=off+k*TAU/N;if(simShot(t.x,t.y,a,t.w.b,t)===p){const dd=Math.abs(angDiff(a,t.tur));if(dd<bd){bd=dd;ba=a}}}return ba}
  return null}
-function bfs(sx,sy){const dist=grid.map(r=>r.map(()=>-1)),prev=new Map(),q=[[sx,sy]];dist[sy][sx]=0;
- for(let h=0;h<q.length;h++){const[x,y]=q[h];for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(grid[ny]&&grid[ny][nx]===0&&dist[ny][nx]<0){dist[ny][nx]=dist[y][x]+1;prev.set(ny*COLS+nx,y*COLS+x);q.push([nx,ny])}}}
+const clear3=(x,y)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(!grid[y+j]||grid[y+j][x+i]!==0)return false;return true};
+function bfs(sx,sy,big){const dist=grid.map(r=>r.map(()=>-1)),prev=new Map(),q=[[sx,sy]];dist[sy][sx]=0;
+ for(let h=0;h<q.length;h++){const[x,y]=q[h];for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(grid[ny]&&grid[ny][nx]===0&&dist[ny][nx]<0&&(!big||clear3(nx,ny))){dist[ny][nx]=dist[y][x]+1;prev.set(ny*COLS+nx,y*COLS+x);q.push([nx,ny])}}}
  return{dist,prev}}
 function build(prev,sx,sy,tx,ty){const out=[],s=sy*COLS+sx;let k=ty*COLS+tx;while(k!==s&&k!==undefined){out.push([(k%COLS+.5)*T,(Math.floor(k/COLS)+.5)*T]);k=prev.get(k)}out.push([(sx+.5)*T,(sy+.5)*T]);return out.reverse()}
 function bombPts(t){return bombs.filter(q=>{if(q.o===t||q.dead)return false;if(q.n==null)q.n=Math.random()<.6;return q.landed?(q.n||q.age-q.la>.5):(q.n&&q.t>.35)}).map(q=>q.landed?[q.x,q.y]:[q.x1,q.y1])}
-function wanderPath(t){const bp=bombPts(t);const sx=Math.floor(t.x/T),sy=Math.floor(t.y/T);if(grid[sy][sx])return[];const{dist,prev}=bfs(sx,sy);
+function wanderPath(t){const bp=bombPts(t);const sx=Math.floor(t.x/T),sy=Math.floor(t.y/T);if(grid[sy][sx])return[];const{dist,prev}=bfs(sx,sy,t.r>20);
  const fl=flags.find(f=>!f.taken&&f.own!==t);if(fl&&Math.random()<.35){const fx=Math.floor(fl.x/T),fy=Math.floor(fl.y/T);if(dist[fy][fx]>0)return build(prev,sx,sy,fx,fy)}
  const px=Math.floor(player.x/T),py=Math.floor(player.y/T),agg=player.alive&&Math.random()<t.d.agg,c=[];
  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){const dd=dist[y][x];if(dd<2||dd>7)continue;if(bp.some(b=>Math.hypot((x+.5)*T-b[0],(y+.5)*T-b[1])<115))continue;if(agg){const pd=Math.abs(x-px)+Math.abs(y-py);if(pd<3||pd>6)continue}c.push([x,y])}
  if(!c.length)return[];const[tx,ty]=c[Math.floor(Math.random()*c.length)];return build(prev,sx,sy,tx,ty)}
-function fleePath(t,m){const sx=Math.floor(t.x/T),sy=Math.floor(t.y/T);if(grid[sy][sx])return[];const{dist,prev}=bfs(sx,sy);let bt=null,bd=1e9;
+function fleePath(t,m){const sx=Math.floor(t.x/T),sy=Math.floor(t.y/T);if(grid[sy][sx])return[];const{dist,prev}=bfs(sx,sy,t.r>20);let bt=null,bd=1e9;
  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){const dd=dist[y][x];if(dd<1)continue;if(Math.hypot((x+.5)*T-m.x,(y+.5)*T-m.y)<125)continue;if(dd<bd){bd=dd;bt=[x,y]}}
  if(!bt)return[];const pa=build(prev,sx,sy,bt[0],bt[1]);if(pa.length>1)pa.shift();return pa}
 function updEnemy(t,dt){const d=t.d,p=player;
  t.cd-=dt;t.think-=dt;t.mineCd-=dt;
+ if(d.boss&&!t.rage&&t.armor<=d.armor/2){t.rage=1;t.w=Object.assign({},t.w,{cd:t.w.cd*.6});t.spm=1.35;parts.push({x:t.x,y:t.y,ring:60,l:.5,m:.5,rc:'255,80,40'});tone(200,90,.5,'sawtooth',.06)}
+ if(d.camo){const near=p.alive&&(p.x-t.x)**2+(p.y-t.y)**2<120*120;t.vis=Math.max(near?.55:.1,t.vis-dt*1.3)}
  if(t.think<=0){t.think=.18+Math.random()*.15;t.aim=p.alive&&!t.w.bomb?findShot(t):null;
   if(d.speed&&t.dodge<=0&&Math.random()<d.dg){for(const b of bullets){const rx=t.x-b.x,ry=t.y-b.y,vv=b.vx*b.vx+b.vy*b.vy,tc=(rx*b.vx+ry*b.vy)/vv;if(tc>0&&tc<.7){const cx=b.x+b.vx*tc,cy=b.y+b.vy*tc,dd=Math.hypot(t.x-cx,t.y-cy);if(dd<34){let nx=t.x-cx,ny=t.y-cy;if(dd<1){nx=-b.vy;ny=b.vx}const l=Math.hypot(nx,ny);t.dodge=.35;t.dvx=nx/l;t.dvy=ny/l;break}}}}}
   if(d.speed&&t.dodge<=0&&Math.random()<d.dg*.1){for(const bm of beams){const hi=Math.floor(bm.h),end=Math.min(bm.p.length,hi+Math.ceil(LSPD*.45/3));
@@ -296,7 +323,8 @@ function updEnemy(t,dt){const d=t.d,p=player;
  if(t.w.bomb&&p.alive){const dp=Math.hypot(p.x-t.x,p.y-t.y);
   for(const q of bombs)if(q.o===t&&q.landed&&!q.dead){const dq=Math.hypot(q.x-p.x,q.y-p.y),ds=Math.hypot(q.x-t.x,q.y-t.y);if(ds>90&&(dq<52||(dq<80&&q.age-q.la>1.5&&Math.random()<.05))){detonate(t,q);break}}
   if(t.cd<=0&&own(t)<t.w.maxB&&dp<BRANGE&&Math.abs(angDiff(Math.atan2(p.y-t.y,p.x-t.x),t.tur))<.2&&dp>110){lob(t,p.x+(Math.random()-.5)*50,p.y+(Math.random()-.5)*50);t.cd=1.4+Math.random()*.8}}
- if(t.aim!=null&&p.alive&&t.cd<=0&&Math.abs(angDiff(t.aim,t.tur))<.05&&own(t)<t.w.maxB){
+ if(d.charge){if(t.aim!=null&&Math.abs(angDiff(t.aim,t.tur))<.08)t.lock+=dt;else t.lock=0}
+ if(t.aim!=null&&p.alive&&t.cd<=0&&Math.abs(angDiff(t.aim,t.tur))<.05&&own(t)<t.w.maxB&&(!d.charge||t.lock>=d.charge)){t.lock=0;
   if(simShot(t.x,t.y,t.tur,t.w.b,t)===p){fire(t,t.tur+(Math.random()-.5)*2*d.err);t.cd=(t.aiCd||d.cd)*(.75+Math.random()*.5)}else t.aim=null}
  if(!d.speed)return;
  if(d.mines&&!t.w.bomb&&t.mineCd<=0&&p.alive&&Math.hypot(p.x-t.x,p.y-t.y)<T*7){if(layMine(t)){t.path=[];t.fleeing=false}t.mineCd=5+Math.random()*5}
@@ -309,10 +337,10 @@ function updEnemy(t,dt){const d=t.d,p=player;
   const mn=mines.find(m=>Math.hypot(m.x-t.x,m.y-t.y)<100)||bombs.find(q=>q.landed&&q.o!==t&&Math.hypot(q.x-t.x,q.y-t.y)<95);
   if(mn&&!t.fleeing){t.path=fleePath(t,mn);t.fleeing=true}
   if(!t.path.length){if(t.fleeing){t.fleeing=false}else{t.path=wanderPath(t);if(!t.path.length)t.wait=.8}}
-  const n=t.path[0];if(n){const ex=n[0]-t.x,ey=n[1]-t.y,l=Math.hypot(ex,ey);if(l<4){t.path.shift();if(!t.path.length&&!t.fleeing)t.wait=Math.random()*.6}else{vx=ex/l;vy=ey/l}}
+  const n=t.path[0];if(n){const ex=n[0]-t.x,ey=n[1]-t.y,l=Math.hypot(ex,ey);if(l<4){t.path.shift();if(!t.path.length&&!t.fleeing)t.wait=d.camo?2.5+Math.random()*2:Math.random()*.6}else{vx=ex/l;vy=ey/l}}
  }
  if((vx||vy)&&hostileBeam(t,t.x+vx*22,t.y+vy*22,t.r+6)){vx=vy=0;t.path=[];t.wait=.3}
- if(vx||vy){const sp=d.speed*(t.dodge>0||t.fleeing?1.4:1)*(t.boost>0?1.35:1);t.ang=turnBody(t.ang,Math.atan2(vy,vx),dt*7);const mv=moveTank(t,vx*sp,vy*sp,dt);
+ if(vx||vy){if(d.camo)t.vis=Math.min(1,t.vis+dt*3);const sp=d.speed*(t.spm||1)*(t.dodge>0||t.fleeing?1.4:1)*(t.boost>0?1.35:1);t.ang=turnBody(t.ang,Math.atan2(vy,vx),dt*7);const mv=moveTank(t,vx*sp,vy*sp,dt);
   if(mv<sp*dt*.3){t.stuck+=dt;if(t.stuck>.4){t.path=[];t.stuck=0;t.dodge=0;t.fleeing=false}}else t.stuck=0}
 }
 
@@ -343,7 +371,7 @@ function updPlayer(dt){const p=player;if(!p.alive)return;if(p.pad!=null){updPad(
  if(wantMine){if(p.w.bomb)detonate(p);else layMine(p)}wantFire=wantMine=false}
 
 /* update */
-function update(dt){
+function update(dt){frameNo++;
  if(state=='play')updPlayer(dt);
  if(state=='play'&&rival&&rival.human)updPad(rival,dt);
  for(const t of tanks)if(t.alive&&t!==player&&!t.human&&!t.net)updEnemy(t,dt);
@@ -388,7 +416,7 @@ function update(dt){
  beams=beams.filter(bm=>!bm.dead);
  bullets=bullets.filter(b=>!b.dead);mines=mines.filter(m=>!m.dead);
  for(const p of parts){p.l-=dt;p.x+=p.vx*dt||0;p.y+=p.vy*dt||0;if(p.vx){p.vx*=.92;p.vy*=.92}}
- parts=parts.filter(p=>p.l>0);
+ parts=parts.filter(p=>p.l>0);if(parts.length>MAXP)parts.splice(0,parts.length-MAXP);
  for(const t of tanks)if(t.recoil)t.recoil=Math.max(0,t.recoil-dt*6);
  if(state=='rend'){stT+=dt;if(stT>2)endRound()}
  if(mode=='stage'&&state=='play'&&enemiesLeft()==0){state='clear';stT=0;sfx.clear()}
@@ -399,19 +427,22 @@ function update(dt){
 
 /* draw */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
-function drawTank(t){const d=t.d;if(t.inv>0&&Math.floor(t.inv*16)%2)return;ctx.save();ctx.translate(t.x,t.y);
+function drawTank(t){const d=t.d;if(t.inv>0&&Math.floor(t.inv*16)%2)return;ctx.save();ctx.translate(t.x,t.y);if(t.sc!==1)ctx.scale(t.sc,t.sc);if(d.camo)ctx.globalAlpha=t.vis;
  ctx.fillStyle='rgba(60,40,10,.25)';ctx.beginPath();ctx.ellipse(4,6,19,17,0,0,TAU);ctx.fill();
  ctx.save();ctx.rotate(t.ang);
  ctx.fillStyle='#2b2721';rr(-18,-17,36,9,3);rr(-18,8,36,9,3);
  ctx.fillStyle='#4d463b';for(let k=0;k<7;k++){const x=-17+((k*5.5+t.tread*.5)%36);if(x<16){ctx.fillRect(x,-16,2,7);ctx.fillRect(x,9,2,7)}}
  ctx.fillStyle=d.dark;rr(-15,-11,30,22,5);ctx.fillStyle=d.body;rr(-13,-9,26,18,4);
  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-11,-7,22,3);
+ if(d.armor){ctx.strokeStyle=d.boss?'#e0b04a':'#8d8f84';ctx.lineWidth=2;ctx.strokeRect(-12,-8,24,16);if(t.armor<(d.boss?d.armor/2+.5:1)){ctx.strokeStyle='rgba(20,15,10,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-6);ctx.lineTo(-2,0);ctx.lineTo(-6,5);ctx.moveTo(5,-7);ctx.lineTo(8,2);ctx.stroke()}}
+ if(d.camo){ctx.fillStyle='rgba(94,82,49,.55)';ctx.beginPath();ctx.ellipse(-5,-3,5,3,.4,0,TAU);ctx.ellipse(6,4,4,3,-.3,0,TAU);ctx.fill()}
  ctx.restore();
  ctx.rotate(t.tur);const rc=(t.recoil||0)*4;
  ctx.fillStyle=d.dark;rr(4-rc,-3.5,20,7,2);ctx.fillStyle=d.body;ctx.fillRect(6-rc,-2,16,2);
  ctx.fillStyle=d.dark;ctx.beginPath();ctx.arc(0,0,9.5,0,TAU);ctx.fill();ctx.fillStyle=d.body;ctx.beginPath();ctx.arc(0,0,7.5,0,TAU);ctx.fill();
  ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(-2,-2,3,0,TAU);ctx.fill();
- ctx.restore()}
+ if(d.boss){ctx.fillStyle='#e0b04a';ctx.beginPath();for(let k=0;k<10;k++){const r=k%2?2:5,a=k*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}
+ ctx.restore();if(t.rage&&Math.random()<.3)parts.push({x:t.x+(Math.random()-.5)*t.r,y:t.y+(Math.random()-.5)*t.r,vx:0,vy:-25,l:.6,m:.6,c:'70,60,50',s:5})}
 function drawBomb(q){const s=1+q.z/90,c=q.o===player?'#ff5a2a':'#78c8ff',bl=q.landed&&Math.floor((q.age-q.la)*(q.age-q.la>9?10:4))%2;
  ctx.fillStyle='rgba(60,40,10,.28)';ctx.beginPath();ctx.ellipse(q.x+2,q.y+3,9,6,0,0,TAU);ctx.fill();
  const y=q.y-q.z;ctx.fillStyle='#2b2721';ctx.beginPath();ctx.arc(q.x,y,9*s,0,TAU);ctx.fill();ctx.fillStyle='#4d463b';ctx.beginPath();ctx.arc(q.x-2*s,y-2*s,4*s,0,TAU);ctx.fill();
@@ -430,6 +461,8 @@ function draw(){ctx.drawImage(bg,0,0);ctx.drawImage(mk,0,0);const tm=performance
   else{ctx.fillStyle='#8f6232';ctx.fillRect(X+1,Y+1,T-2,T-2);ctx.fillStyle='#cf9b5c';ctx.fillRect(X+3,Y+3,T-6,T-7);ctx.fillStyle='#e9cf98';ctx.fillRect(X+T/2-4,Y+3,8,T-7);ctx.fillStyle='rgba(120,80,30,.35)';ctx.fillRect(X+3,Y+T/2,T-6,1)}}
  for(const f of flags){if(f.taken)continue;const c=f.own.d.body,wv=Math.sin(tm*6+f.x)*3;ctx.fillStyle='rgba(60,40,10,.25)';ctx.beginPath();ctx.ellipse(f.x+3,f.y+14,9,4,0,0,TAU);ctx.fill();ctx.fillStyle='#3a342a';ctx.fillRect(f.x-1.5,f.y-18,3,32);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(f.x+1.5,f.y-18);ctx.quadraticCurveTo(f.x+10,f.y-16+wv,f.x+19,f.y-11+wv);ctx.quadraticCurveTo(f.x+10,f.y-7+wv,f.x+1.5,f.y-5);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f0c24a';ctx.beginPath();ctx.arc(f.x,f.y-19,2.5,0,TAU);ctx.fill()}
  for(const q of bombs)if(q.landed)drawBomb(q);
+ for(const t of tanks)if(t.alive&&t.d.charge&&t.aim!=null&&state=='play'){let x=t.x,y=t.y;const vx=Math.cos(t.tur)*6,vy=Math.sin(t.tur)*6;for(let i=0;i<150&&!tile(x+vx,y+vy);i++){x+=vx;y+=vy}
+  const k=Math.min(1,t.lock/t.d.charge);ctx.strokeStyle=`rgba(230,30,60,${.25+.6*k})`;ctx.lineWidth=1+k*1.5;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(t.x+Math.cos(t.tur)*24,t.y+Math.sin(t.tur)*24);ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([])}
  for(const t of tanks)if(t.alive)drawTank(t);
  for(const q of bombs)if(!q.landed)drawBomb(q);
  if(mode=='duel'&&duel.lives>1)for(const t of tanks)if(t.alive){const n=duel.lives,w=8;for(let i=0;i<n;i++){const x=t.x-(n*w)/2+i*w+w/2,y=t.y-28;ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.arc(x,y,3.6,0,TAU);ctx.fill();if(i<t.hp){ctx.fillStyle=t.d.body;ctx.beginPath();ctx.arc(x,y,2.6,0,TAU);ctx.fill()}}}
@@ -447,6 +480,7 @@ function draw(){ctx.drawImage(bg,0,0);ctx.drawImage(mk,0,0);const tm=performance
   ctx.strokeStyle='#d9502b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx,my,10,0,TAU);ctx.moveTo(mx-16,my);ctx.lineTo(mx-6,my);ctx.moveTo(mx+6,my);ctx.lineTo(mx+16,my);ctx.moveTo(mx,my-16);ctx.lineTo(mx,my-6);ctx.moveTo(mx,my+6);ctx.lineTo(mx,my+16);ctx.stroke();
   if(p.w.cd>=.4&&p.cd>0){ctx.strokeStyle='rgba(43,39,33,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(mx,my,20,-Math.PI/2,-Math.PI/2+TAU*(1-p.cd/p.w.cd));ctx.stroke()}}
  for(const t of tanks)if(t.alive&&t.pad!=null&&t.pad>=0&&(state=='play'||state=='intro'||state=='count')){const c=t===player?'217,80,43':'47,127,208';const L=t.w.bomb?BOMBD:150,ex=t.x+Math.cos(t.tur)*L,ey=t.y+Math.sin(t.tur)*L;ctx.strokeStyle=`rgba(${c},.55)`;ctx.lineWidth=2;ctx.setLineDash([3,8]);ctx.beginPath();ctx.moveTo(t.x+Math.cos(t.tur)*26,t.y+Math.sin(t.tur)*26);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);if(t.w.bomb){ctx.beginPath();ctx.arc(ex,ey,66,0,TAU);ctx.stroke()}else{ctx.beginPath();ctx.arc(ex,ey,7,0,TAU);ctx.stroke()}}
+ if(mode=='stage'){const bs=tanks.find(t=>t.alive&&t.d.boss);if(bs){const w=360,x=(W-w)/2,y=12,k=(bs.armor+1)/(bs.d.armor+1);ctx.fillStyle='rgba(28,26,20,.75)';rr(x-6,y-4,w+12,26,6);ctx.fillStyle='#4a2a1a';ctx.fillRect(x,y+10,w,8);ctx.fillStyle=bs.rage?'#ff5a2a':'#e0b04a';ctx.fillRect(x,y+10,w*k,8);ctx.fillStyle='#f3ead6';ctx.font='bold 11px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('BOSS '+bs.d.name+(bs.rage?' ・ 怒り':''),x,y-1)}}
  padTick();
  hud()}
 let padPrev={};
@@ -455,16 +489,16 @@ function padTick(){const ps=pads();const el=document.getElementById('padinfo');
  for(const g of ps){const st=!!(g.buttons[9]&&g.buttons[9].pressed);if(st&&!padPrev[g.index]&&state=='play')togglePause();padPrev[g.index]=st}}
 const hv={};function setv(id,v){if(hv[id]!==v){hv[id]=v;document.getElementById(id).textContent=v}}
 function hud(){if(mode=='duel'){setv('hsl','ラウンド');setv('hs',String(duel.round));setv('hsx','');setv('hll',duel.vs=='2p'?'1P':'あなた');setv('hl',duel.pw2+'勝');setv('hel',duel.vs=='2p'?'2P':duel.vs=='net'?'相手':'ライバル');setv('he',duel.rw2+'勝');setv('hkl','武器');setv('hk',WPN[duel.pw].name)}
- else{setv('hsl','ステージ');setv('hs',String(stage+1));setv('hsx','/10');setv('hll','残機');setv('hl',String(lives));setv('hel','残りの敵');setv('he',String(enemiesLeft()));setv('hkl','撃破数');setv('hk',String(kills))}}
+ else{setv('hsl','ステージ');setv('hs',String(stage+1));setv('hsx','/'+STAGES.length);setv('hll','残機');setv('hl',String(lives));setv('hel','残りの敵');setv('he',String(enemiesLeft()));setv('hkl','撃破数');setv('hk',String(kills))}}
 
 /* flow & screens */
 function show(html){ov.innerHTML='<div class="card">'+html+'</div>';ov.hidden=false;const b=ov.querySelector('[data-act=duelgo]')||ov.querySelector('button');if(b)b.focus({preventScroll:true})}
 function chips(){const c={};for(const t of tanks)if(t!==player&&t.alive)c[t.type]=(c[t.type]||0)+1;
  return'<div class="chips">'+Object.keys(c).map(k=>`<span><i style="background:${TYPES[k].body}"></i>${TYPES[k].name} ×${c[k]}</span>`).join('')+'</div>'}
 function showTitle(){const sel='';
- show(`<h2>SAND TANKS</h2><p>砂漠の演習場で戦車バトル。弾は壁で跳ね返る。</p>${TC.on?'<p style="font-size:13px;color:var(--mut)">左手で移動・右手で狙って指を離すと発射（タップでも発射）</p>':''}<div class="modes"><button data-act="stsel">ステージモード（全10面）</button><button data-act="duel">決闘モード（1対1）</button><button data-act="online">オンライン対戦</button></div>${sel}`)}
+ show(`<h2>SAND TANKS</h2><p>砂漠の演習場で戦車バトル。弾は壁で跳ね返る。</p>${TC.on?'<p style="font-size:13px;color:var(--mut)">左手で移動・右手で狙って指を離すと発射（タップでも発射）</p>':''}<div class="modes"><button data-act="stsel">ステージモード（全20面）</button><button data-act="duel">決闘モード（1対1）</button><button data-act="online">オンライン対戦</button></div>${sel}`)}
 function showStageSel(){mode='stage';state='title';const bs=Array.from({length:STAGES.length},(_,i)=>i<best?`<button data-act="st" data-s="${i}" class="${i==best-1?'on':''}">${i+1}</button>`:`<button disabled style="opacity:.35;cursor:default">${i+1}</button>`).join('');
- show(`<h2 class="jp">ステージモード</h2><p>敵戦車を全滅させるとクリア。残機3、5面クリアで+1。</p><p style="margin-top:14px"><b>ステージを選ぶ</b></p><div class="sel">${bs}</div><p style="color:var(--mut);font-size:14px">クリアしたステージの次まで選べる（到達：ステージ${best}）</p><button class="sec back" data-act="title">← タイトル画面へ戻る</button>`);const f=ov.querySelector('button.on');if(f)f.focus({preventScroll:true})}
+ show(`<h2 class="jp">ステージモード</h2><p>敵戦車を全滅させるとクリア。残機3。5・10・15面クリアで+1。11面からは新しい敵、15面と20面はボス戦。</p><p style="margin-top:14px"><b>ステージを選ぶ</b></p><div class="sel">${bs}</div><p style="color:var(--mut);font-size:14px">クリアしたステージの次まで選べる（到達：ステージ${best}）</p><button class="sec back" data-act="title">← タイトル画面へ戻る</button>`);const f=ov.querySelector('button.on');if(f)f.focus({preventScroll:true})}
 function showDuelSetup(){mode='duel';const ws=Object.keys(WPN).map(k=>`<button data-act="w" data-w="${k}" class="${duel.pw==k?'on':''}">${WPN[k].name}</button>`).join('');
  const as=ARENAS.map((a,i)=>`<button data-act="ar" data-a="${i}" class="${duel.arena==i?'on':''}">${a.name}</button>`).join('')+`<button data-act="ar" data-a="-1" class="${duel.arena<0?'on':''}">ランダム</button>`;
  load(ARENAS[Math.max(0,duel.arena)].map);state='setup';
@@ -481,10 +515,10 @@ function endRound(){if(isNet()){netEndRound();return}
  const pa=player.alive,ra=rival&&rival.alive;let msg='引き分け';const n1=duel.vs=='2p'?'1P':'あなた',n2=duel.vs=='2p'?'2P':'ライバル';if(pa&&!ra){duel.pw2++;msg=n1+'がラウンドを取った'}else if(!pa&&ra){duel.rw2++;msg=n2+'がラウンドを取った'}
  if(duel.pw2>=2||duel.rw2>=2){state='result';const win=duel.pw2>=2;if(win)sfx.clear();show(`<h2 class="jp">${duel.vs=='2p'?(win?'1Pの勝利！':'2Pの勝利！'):(win?'決闘に勝利！':'決闘に敗北')}</h2><p>${n1} ${duel.pw2} - ${duel.rw2} ${n2}</p><button data-act="duelgo">もう一度</button><button class="sec" data-act="duel">武器・アリーナを変える</button><button class="sec" data-act="title">タイトル画面へ</button>`)}
  else{duel.round++;startRound(msg)}}
-function startGame(i){mode='stage';lives=3;kills=0;stage=i;deadSet=new Set();startStage()}
+function startGame(i){mode='stage';lives=3;kills=0;stage=i;deadSet=new Set();bossHp=null;startStage()}
 function startStage(){load(STAGES[stage]);state='intro';stT=0;show(`<h2 class="jp">ステージ ${stage+1}</h2><p>敵 ${enemiesLeft()}台 ・ 残機 ${lives}</p>${chips()}<p style="color:var(--mut);font-size:14px;margin-top:14px">まもなくカウントダウン（クリックで早送り）</p>`)}
-function nextStage(){if(stage==4)lives++;stage++;deadSet=new Set();
- if(stage+1>best){best=Math.min(10,stage+1);try{localStorage.setItem('sandtanks-best',best)}catch(e){}}
+function nextStage(){if(stage==4||stage==9||stage==14)lives++;stage++;deadSet=new Set();bossHp=null;
+ if(stage+1>best){best=Math.min(STAGES.length,stage+1);try{localStorage.setItem('sandtanks-best',best)}catch(e){}}
  if(stage>=STAGES.length){state='win';stage=STAGES.length-1;show(`<h2 class="jp">全ステージ制覇！</h2><p>撃破数 ${kills}台・残機 ${lives}</p><button data-act="title">タイトル画面へ</button>`)}else startStage()}
 function showOver(){show(`<h2 class="jp">撃破されました</h2><p>ステージ ${stage+1} で全滅・撃破数 ${kills}台</p><button data-act="retry">このステージから再挑戦</button><button class="sec" data-act="title">タイトル画面へ</button>`)}
 function togglePause(){if(state!='play'||isNet())return;paused=!paused;if(paused)show(`<h2 class="jp">一時停止</h2><p>P か Esc で再開</p><button data-act="resume">再開</button><button class="sec" data-act="quit">${mode=='duel'?'武器・アリーナ選択へ':'ステージ選択へ'}</button><button class="sec" data-act="title">タイトル画面へ</button>`);else ov.hidden=true}
